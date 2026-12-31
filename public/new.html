@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset generator — end-of-module tasks</title>
+<style>
+  @font-face { font-family: "British Council Sans"; font-weight: 400; font-style: normal;
+    src: url("/fonts/BritishCouncilSansW05-Regular.woff2") format("woff2"),
+         url("/fonts/BritishCouncilSansW05-Regular.woff") format("woff"); font-display: swap; }
+  @font-face { font-family: "British Council Sans"; font-weight: 700; font-style: normal;
+    src: url("/fonts/BritishCouncilSansW05-Bold.woff2") format("woff2"),
+         url("/fonts/BritishCouncilSansW05-Bold.woff") format("woff"); font-display: swap; }
+  html, body { margin: 0; padding: 0; background: #E6E9EF; }
+</style>
+</head>
+<body>
+<style>
+  .ag {
+    --ink: #101E3C;
+    --ink-soft: #46557A;
+    --field: #E6E9EF;
+    --paper: #FFFFFF;
+    --spine: #C3CAD8;
+    --pass: #3F6B4E;
+    --flag: #B3365E;
+    --wait: #8A6A1F;
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --body: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-family: var(--body);
+    color: var(--ink);
+    background: var(--field);
+    padding: 26px 20px 40px;
+    line-height: 1.5;
+  }
+  .ag * { box-sizing: border-box; }
+  .ag .shell { max-width: 1040px; margin: 0 auto; }
+
+  .ag .masthead { border-bottom: 2px solid var(--ink); padding-bottom: 14px; margin-bottom: 24px; }
+  .ag .masthead h1 {
+    font-family: var(--display); font-weight: 400; font-size: 38px;
+    line-height: 1.05; letter-spacing: -0.01em; margin: 0 0 6px;
+  }
+  .ag .masthead p { margin: 0; max-width: 62ch; color: var(--ink-soft); font-size: 14.5px; }
+
+  .ag .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-soft); margin-bottom: 12px;
+  }
+
+  .ag .card { background: var(--paper); border: 1px solid var(--spine); padding: 20px; margin-bottom: 20px; }
+
+  .ag label.f { display: block; margin-bottom: 16px; }
+  .ag label.f > span.lab { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .ag .hint { font-weight: 400; color: var(--ink-soft); font-size: 12.5px; }
+
+  .ag textarea, .ag select {
+    width: 100%; font-family: var(--body); font-size: 14px; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--spine); padding: 10px 12px; border-radius: 0;
+  }
+  .ag textarea { min-height: 140px; resize: vertical; line-height: 1.55; }
+  .ag textarea:focus, .ag select:focus, .ag button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  .ag .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .ag .row > * { flex: 1 1 190px; }
+
+  .ag button.go {
+    font-family: var(--body); font-size: 14px; font-weight: 600; color: var(--paper);
+    background: var(--ink); border: none; padding: 12px 26px; cursor: pointer;
+  }
+  .ag button.go[disabled] { background: var(--ink-soft); cursor: default; }
+
+  .ag .caution {
+    border-left: 4px solid var(--wait); background: #FBF6E9;
+    padding: 12px 14px; font-size: 13.5px; margin-bottom: 16px;
+  }
+  .ag .caution strong { display: block; margin-bottom: 3px; }
+
+  .ag .channels { display: flex; flex-wrap: wrap; }
+  .ag .channel { flex: 1 1 330px; padding: 20px; background: var(--paper); border: 1px solid var(--spine); }
+  .ag .channel + .channel { border-left: none; }
+  .ag .channel h3 { font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0 0 2px; }
+  .ag .channel .role {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-soft); margin-bottom: 14px;
+  }
+  .ag pre.blockout {
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.65; white-space: pre-wrap;
+    background: var(--field); padding: 12px; margin: 0 0 16px; overflow-x: auto;
+  }
+  .ag p.sub {
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--ink-soft); margin: 0 0 5px;
+  }
+
+  .ag ul.ledger { list-style: none; margin: 0; padding: 0; }
+  .ag ul.ledger li {
+    display: flex; gap: 12px; align-items: baseline; padding: 9px 0;
+    border-bottom: 1px solid var(--field); font-size: 13.5px;
+  }
+  .ag ul.ledger li:last-child { border-bottom: none; }
+  .ag .mark {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+    text-transform: uppercase; flex: 0 0 76px;
+  }
+  .ag .mark.pass { color: var(--pass); }
+  .ag .mark.flag { color: var(--flag); }
+  .ag .mark.hand { color: var(--wait); }
+  .ag .what { flex: 1; }
+  .ag .detail { color: var(--ink-soft); font-size: 12.5px; }
+
+  .ag .attempts {
+    font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft);
+    letter-spacing: 0.06em; margin-bottom: 12px;
+  }
+  .ag .error { border-left: 4px solid var(--flag); background: #FBEEF3; padding: 12px 14px; font-size: 13.5px; }
+  .ag .hide, .ag label.f.hide { display: none !important; }
+
+  .ag .lists { display: flex; flex-wrap: wrap; gap: 14px; }
+  .ag .slot { flex: 1 1 150px; border: 1px dashed var(--spine); padding: 12px; }
+  .ag .slot .band {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px;
+  }
+  .ag .slot input[type=file] { font-family: var(--body); font-size: 11.5px; width: 100%; }
+  .ag .slot .state { font-size: 12px; margin-top: 7px; color: var(--ink-soft); }
+  .ag .slot .state.loaded { color: var(--pass); font-weight: 600; }
+  .ag textarea.edit {
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.65;
+    background: var(--paper); border: 1px solid var(--spine); padding: 12px;
+    width: 100%; min-height: 150px; resize: vertical; margin-bottom: 6px; color: var(--ink);
+  }
+  .ag textarea.edit.short { min-height: 80px; }
+  .ag .editnote { font-size: 12px; color: var(--ink-soft); margin: 0 0 16px; }
+  .ag .editnote.changed { color: var(--wait); font-weight: 600; }
+  .ag .advice { border-left: 4px solid var(--wait); background: #FBF6E9; padding: 14px 16px; margin-bottom: 20px; }
+  .ag .advice h4 { font-family: var(--display); font-weight: 400; font-size: 19px; margin: 0 0 8px; }
+  .ag .advice ul { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; }
+  .ag .advice li { margin-bottom: 5px; }
+  .ag button.draw {
+    font-family: var(--body); font-size: 13px; font-weight: 600; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--ink); padding: 8px 16px; cursor: pointer;
+    margin-bottom: 14px;
+  }
+  .ag button.draw[disabled] { color: var(--ink-soft); border-color: var(--spine); cursor: default; }
+  .ag button.code {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-soft); background: none; border: none; padding: 0; cursor: pointer; margin-bottom: 8px;
+  }
+  .ag .canvas {
+    border: 1px solid var(--spine); background: var(--paper);
+    padding: 14px; margin-bottom: 12px; overflow-x: auto;
+  }
+  .ag .canvas svg { max-width: 100%; height: auto; display: block; }
+  .ag .drawnote { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 12px; }
+  .ag textarea.small { min-height: 74px; }
+  .ag textarea.mid { min-height: 104px; }
+  .ag .asset { border-top: 1px solid var(--spine); padding-top: 18px; margin-top: 4px; }
+  .ag .asset .row > label.f.wide { flex: 3 1 380px; }
+  .ag .asset .row > label.f { flex: 1 1 220px; }
+  .ag .note { font-size: 13px; color: var(--ink-soft); margin: -8px 0 18px; }
+  .ag .note.bad { color: var(--flag); font-weight: 600; }
+  .ag details summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+  .ag table.asked { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .ag table.asked th, .ag table.asked td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--field); }
+  .ag table.asked th { font-size: 12px; color: var(--ink-soft); }
+  .ag table.asked td.gone { color: var(--flag); font-weight: 600; }
+  .ag .offlist {
+    font-family: var(--mono); font-size: 12px; line-height: 1.7;
+    margin-top: 6px; color: var(--flag); word-break: break-word;
+  }
+</style>
+
+<div class="ag">
+  <div class="shell">
+    <div class="masthead">
+      <h1>Asset generator</h1>
+      <p>For the end-of-module tasks. Each asset is made from its own description, so say what you want and the generator will follow it.</p>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">The task</div>
+      <label class="f">
+        <span class="lab">Paste a row from the task sheet <span class="hint">— click the row number in Excel, copy, and paste here. This fills in the boxes below. You can also skip it and type.</span></span>
+        <textarea id="row" class="small"></textarea>
+      </label>
+      <p class="note hide" id="rowNote" role="status"></p>
+
+      <label class="f" style="max-width:220px">
+        <span class="lab">Level</span>
+        <select id="level">
+          <option value="">Choose a level</option>
+          <option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option>
+        </select>
+      </label>
+      <p class="note" id="levelNote"></p>
+
+      <div class="asset"><div class="row">
+        <label class="f wide">
+          <span class="lab">Asset 1 <span class="hint">— what it is and what must be in it</span></span>
+          <textarea id="desc0" class="mid"></textarea>
+        </label>
+        <label class="f">
+          <span class="lab">What kind of thing it is</span>
+          <select id="kind0"></select>
+        </label>
+      </div></div>
+
+      <div class="asset"><div class="row">
+        <label class="f wide">
+          <span class="lab">Asset 2 <span class="hint">— leave empty if there is only one</span></span>
+          <textarea id="desc1" class="mid"></textarea>
+        </label>
+        <label class="f">
+          <span class="lab">What kind of thing it is</span>
+          <select id="kind1"></select>
+        </label>
+      </div></div>
+
+      <div class="asset">
+        <label class="f">
+          <span class="lab">Background <span class="hint">— the situation and what the learner has to do. Used for reference only.</span></span>
+          <textarea id="background" class="mid"></textarea>
+        </label>
+      </div>
+      <button class="go" id="go">Generate assets</button>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Word lists for the vocabulary check</summary>
+        <p style="margin:12px 0 14px;font-size:13.5px;color:var(--ink-soft);max-width:64ch">
+          Plain text files, one word per line. They stay in this browser tab only, so you load them again next time.
+          Without them, check the vocabulary by eye.
+        </p>
+      <div class="lists">
+        <div class="slot"><div class="band">First thousand</div>
+          <input type="file" id="k1" accept=".txt,text/plain"><div class="state" id="k1s">not loaded</div></div>
+        <div class="slot"><div class="band">Second thousand</div>
+          <input type="file" id="k2" accept=".txt,text/plain"><div class="state" id="k2s">not loaded</div></div>
+        <div class="slot"><div class="band">Third thousand</div>
+          <input type="file" id="k3" accept=".txt,text/plain"><div class="state" id="k3s">not loaded</div></div>
+        <div class="slot"><div class="band">Fourth thousand</div>
+          <input type="file" id="k4" accept=".txt,text/plain"><div class="state" id="k4s">not loaded</div></div>
+        <div class="slot"><div class="band">Fifth thousand</div>
+          <input type="file" id="k5" accept=".txt,text/plain"><div class="state" id="k5s">not loaded</div></div>
+        <div class="slot"><div class="band">House list</div>
+          <input type="file" id="house" accept=".txt,text/plain"><div class="state" id="houses">optional</div></div>
+      </div>
+    
+      </details>
+    </div>
+
+    <div class="card error hide" id="error" role="alert"></div>
+    <div id="out"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var LEVELS = {
+    A1: { low: 40, high: 50 }, A2: { low: 80, high: 90 },
+    B1: { low: 280, high: 320, pace: 26.5 }, B2: { low: 700, high: 750, pace: 21 },
+    C1: { pace: 21 }
+  };
+  // value, label, channel
+  var KINDS = [
+    ["To look at", [
+      ["article", "News, magazine or web article", "look"],
+      ["posts", "Messages or social media posts", "look"],
+      ["listing", "Online listing or reviews", "look"],
+      ["email", "Email or letter", "look"],
+      ["flyer", "Flyer, advert or notice", "look"],
+      ["list", "List or notes", "look"],
+      ["table", "Table", "look"],
+      ["chart", "Bar, line or pie chart", "look"],
+      ["calendar", "Calendar or diary page", "look"],
+      ["itinerary", "Itinerary, schedule or plan", "look"],
+      ["form", "Form, booking or ID card", "look"],
+      ["menu", "Menu or price list", "look"],
+      ["questionnaire", "Questionnaire", "look"],
+      ["report", "Report, summary, profile or CV", "look"],
+      ["slide", "Presentation slide", "look"],
+      ["photograph", "One photograph", "photo"],
+      ["picture set", "Set of photographs", "photo"],
+      ["other", "Something else, as described", "look"]]],
+    ["To listen to", [
+      ["podcast", "Podcast", "listen"],
+      ["radio", "Radio or news programme", "listen"],
+      ["interview", "Interview", "listen"],
+      ["conversation", "Conversation", "listen"],
+      ["announcement", "Announcement", "listen"],
+      ["voicemail", "Voicemail or phone message", "listen"],
+      ["talk", "Talk", "listen"]]],
+    ["To watch", [["video", "Video", "watch"]]]
+  ];
+  var CHANNEL = {}, LABEL = {};
+  KINDS.forEach(function (g) { g[1].forEach(function (k) { CHANNEL[k[0]] = k[2]; LABEL[k[0]] = k[1]; }); });
+
+  // Reads the opening of a description and suggests the kind. First match wins.
+  var GUESSES = [
+    [/\bvideo\b/, "video"], [/\bpodcast\b/, "podcast"], [/\b(radio|audio|broadcast)\b/, "radio"],
+    [/\bvoicemail\b/, "voicemail"], [/\bannouncement\b/, "announcement"],
+    [/\b(images|pictures|photos|photographs)\b/, "picture set"], [/\b(image|picture|photo|photograph)\b/, "photograph"],
+    [/\bquestionnaire\b/, "questionnaire"], [/\bemail\b(?! )|\b(an?|the) email\b|\bletter\b/, "email"],
+    [/\b(bar|pie|line) (chart|graph)\b/, "chart"], [/\btable\b|\bchart\b/, "table"],
+    [/\b(calendar|diary|diaries)\b/, "calendar"],
+    [/\bpowerpoint\b|\bslide\b/, "slide"], [/\bmenu\b/, "menu"],
+    [/\b(form|booking confirmation|id)\b/, "form"],
+    [/\b(flyer|leaflet|poster|notice|advert|advertisement|prospectus)\b/, "flyer"],
+    [/\b(posts?|messages|thread)\b/, "posts"], [/\b(listing|reviews)\b/, "listing"],
+    [/\bitinerary\b|\bschedule\b/, "itinerary"],
+    [/\bnotes on article\b|^(learner's )?notes\b|\blist\b|\bprompts?\b|\bsequence\b/, "list"],
+    [/\barticle\b|\bnews (report|story)\b/, "article"],
+    [/\b(report|summary|review|cv|biography|case studies|fact sheet|guidelines|risk assessment|record|information|definitions|business plan)\b/, "report"],
+    [/\bplan\b(?! options)/, "itinerary"], [/\b(vox pop|quotes|options)\b/, "other"]
+  ];
+  function guessKind(text) {
+    var t = String(text || "").toLowerCase().replace(/\u2019/g, "'").replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    var best = null;
+    GUESSES.forEach(function (g) {
+      var at = t.slice(0, 90).search(g[0]);
+      if (at !== -1 && (!best || at < best.at)) best = { at: at, kind: g[1] };
+    });
+    return best ? best.kind : "other";
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var LAST = null;
+
+  var BANDS = { k1: null, k2: null, k3: null, k4: null, k5: null, house: null };
+  var BAND_DEPTH = { k1: 1, k2: 2, k3: 3, k4: 4, k5: 5 };
+  var LEVEL_DEPTH = { A1: 1, A2: 2, B1: 3, B2: 5 };
+  var LEVEL_TARGET = { A1: 100, A2: 100, B1: 95, B2: 95 };
+
+  function wireList(id) {
+    $(id).addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        var set = {};
+        var n = 0;
+        String(r.result).split(/[\r\n,;\t]+/).forEach(function (w) {
+          w = w.trim().toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, "");
+          if (w) { if (!set[w]) n++; set[w] = true; }
+        });
+        BANDS[id] = set;
+        var st = $(id === "house" ? "houses" : id + "s");
+        st.className = "state loaded";
+        st.textContent = n + " words loaded";
+      };
+      r.readAsText(f);
+    });
+  }
+  ["k1", "k2", "k3", "k4", "k5", "house"].forEach(wireList);
+
+  function listsReadyFor(lvl) {
+    var need = LEVEL_DEPTH[lvl];
+    for (var i = 1; i <= need; i++) { if (!BANDS["k" + i]) return false; }
+    return true;
+  }
+
+  var STEMS = [
+    [/ies$/, "y"], [/ied$/, "y"], [/ier$/, "y"], [/iest$/, "y"], [/ily$/, "y"],
+    [/([^s])s$/, "$1"], [/es$/, ""], [/ed$/, ""], [/ing$/, ""],
+    [/er$/, ""], [/est$/, ""], [/ly$/, ""], [/ing$/, "e"], [/ed$/, "e"]
+  ];
+
+  function bandOf(word) {
+    var w = word.toLowerCase();
+    var tries = [w];
+    STEMS.forEach(function (r) { if (r[0].test(w)) tries.push(w.replace(r[0], r[1])); });
+    tries.push(w.replace(/([a-z])\1(ed|ing|er|est)$/, "$1"));
+    for (var t = 0; t < tries.length; t++) {
+      var cand = tries[t];
+      if (!cand) continue;
+      if (BANDS.house && BANDS.house[cand]) return 0;
+      for (var i = 1; i <= 5; i++) {
+        if (BANDS["k" + i] && BANDS["k" + i][cand]) return i;
+      }
+    }
+    return 99;
+  }
+
+
+  function syllables(t) {
+    return t.replace(/[^a-zA-Z\s']/g, " ").split(/\s+/).filter(Boolean)
+      .reduce(function (n, w) {
+        var v = w.toLowerCase().match(/[aeiouy]{1,2}/g);
+        return n + Math.max(1, v ? v.length : 1);
+      }, 0);
+  }
+
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  /* ---------- filling in the boxes ---------- */
+
+  [0, 1].forEach(function (i) {
+    var html = '<option value="">' + (i ? "No second asset" : "Choose") + "</option>";
+    KINDS.forEach(function (g) {
+      html += '<optgroup label="' + g[0] + '">';
+      g[1].forEach(function (k) { html += '<option value="' + k[0] + '">' + k[1] + "</option>"; });
+      html += "</optgroup>";
+    });
+    $("kind" + i).innerHTML = html;
+    // Suggest a kind from the description until the author picks one.
+    $("desc" + i).addEventListener("input", function () {
+      if (!$("kind" + i).dataset.chosen) $("kind" + i).value = guessKind(this.value);
+    });
+    $("kind" + i).addEventListener("change", function () { this.dataset.chosen = this.value ? "yes" : ""; });
+  });
+
+  // Excel copies cells with tabs between them, and puts quotation marks round
+  // any cell that has a line break inside it.
+  function readRows(text) {
+    var rows = [], row = [], cell = "", quoted = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') quoted = false;
+        else cell += c;
+      } else if (c === '"' && cell === "") quoted = true;
+      else if (c === "\t") { row.push(cell); cell = ""; }
+      else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (c !== "\r") cell += c;
+    }
+    row.push(cell); rows.push(row);
+    return rows;
+  }
+
+  function say(text, bad) {
+    $("rowNote").textContent = text;
+    $("rowNote").className = bad ? "note bad" : "note";
+  }
+
+  function fillFromRow(text) {
+    var found = readRows(text).map(function (r) {
+      for (var i = 0; i < r.length; i++) {
+        if (/^\s*(A1|A2|B1|B2|C1)(\.\d)?\s*$/.test(r[i])) return { cells: r, at: i };
+      }
+      // Some rows have no level yet. The pathway column always follows it.
+      for (var j = 0; j < r.length; j++) {
+        if (/^\s*(Social|Work)\s*$/.test(r[j])) return { cells: r, at: j - 1 };
+      }
+      return null;
+    }).filter(Boolean);
+    if (!found.length) return say("That doesn't look like a row from the task sheet. Copy the whole row, or fill in the boxes yourself.", true);
+    if (found.length > 1) return say("That is " + found.length + " rows. Paste one task at a time.", true);
+    var f = found[0];
+    // Every sheet keeps the same order from the level column to the second asset.
+    var cell = function (n) { return (f.cells[f.at + n] || "").trim(); };
+    if (!cell(8)) return say("That row has no description under Asset 1, so there is nothing to make yet.", true);
+    var level = cell(0).slice(0, 2);
+    $("level").value = level;
+    [8, 9].forEach(function (n, i) {
+      $("desc" + i).value = cell(n);
+      $("kind" + i).dataset.chosen = "";
+      $("kind" + i).value = guessKind(cell(n));
+    });
+    var bg = [];
+    if (cell(7)) bg.push("The situation, as told to the learner: " + cell(7));
+    if (cell(6)) bg.push("What the learner has to do: " + cell(6));
+    if (cell(4)) bg.push("Language taught in the module: " + cell(4));
+    $("background").value = bg.join("\n\n");
+    showLevel();
+    var id = f.at > 0 ? (f.cells[f.at - 1] || "").trim() : "";
+    say("Filled in" + (id ? " from " + id : "") + "." + (level ? "" : " The row has no level, so choose one.") + " Check the kind chosen for each asset before you generate.");
+    $("row").value = "";
+    $("error").className = "card error hide";
+  }
+  $("row").addEventListener("input", function () { if (this.value.trim()) fillFromRow(this.value); });
+
+  function showLevel() {
+    var L = LEVELS[$("level").value];
+    $("levelNote").textContent = !L ? "" : L.low
+      ? "Word count: " + L.low + " to " + L.high + " in total, across everything the learner reads and hears."
+      : "No word count has been agreed for C1, so length is not checked.";
+  }
+  $("level").addEventListener("change", showLevel);
+
+  /* ---------- reading what came back ---------- */
+
+  var KEYS = ["ASSET_ONE", "ASSET_TWO"], NUM = ["one", "two"];
+
+  function grab(text, name) {
+    var m = text.match(new RegExp("===BEGIN " + name + "===([\\s\\S]*?)===END " + name + "==="));
+    return m ? m[1].trim() : "";
+  }
+
+  function readAnswer(text, asked) {
+    return {
+      assets: asked.map(function (a, i) {
+        return { kind: a.kind, channel: CHANNEL[a.kind], text: grab(text, KEYS[i]),
+          alt: grab(text, KEYS[i] + "_DESCRIPTION"), voices: grab(text, KEYS[i] + "_VOICES"),
+          screen: grab(text, KEYS[i] + "_SCREEN") };
+      }),
+      asked: grab(text, "CHECKLIST").split("\n").map(function (line) {
+        var parts = line.replace(/^[\s\-*|]+|[\s|]+$/g, "").split("|").map(function (x) { return x.trim(); });
+        var which = NUM.indexOf((parts[0] || "").toLowerCase().replace(/^asset\s+/, ""));
+        if (which === -1 || parts.length < 3) return null;
+        return { asset: which, what: parts[1], words: parts.slice(2).join(" ") };
+      }).filter(function (x) { return x && x.asset < asked.length; })
+    };
+  }
+
+  function isSpoken(a) { return a.channel === "listen" || a.channel === "watch"; }
+
+  function pictures(a) {
+    if (a.kind === "photograph") return [{ brief: a.text, words: "" }];
+    var out = [];
+    a.text.split("\n").forEach(function (line) {
+      var m = line.match(/^\W*(?:Picture|Words)(?:\s+\w+)?\s*:\s*/i);
+      if (!m) { if (line.trim() && out.length && !out[out.length - 1].closed) out[out.length - 1].brief += " " + line.trim(); return; }
+      var rest = line.slice(m[0].length).trim();
+      if (/picture/i.test(m[0])) out.push({ brief: rest, words: "", closed: false });
+      else if (out.length) { out[out.length - 1].words = /^none\.?$/i.test(rest) ? "" : rest; out[out.length - 1].closed = true; }
+    });
+    return out;
+  }
+
+  // Only what the learner reads or hears.
+  function learnerText(a) {
+    if (a.channel === "photo") return pictures(a).map(function (p) { return p.words; }).join("\n");
+    if (isSpoken(a)) {
+      return a.text.replace(/\[[^\]]*\]/g, " ").replace(/^[ \t]*[A-Z][A-Za-z.' \-]{0,30}:[ \t]*/gm, "");
+    }
+    return a.text;
+  }
+  function countWords(t) {
+    return t.split(/\s+/).filter(function (w) { return /[A-Za-z0-9]/.test(w); }).length;
+  }
+
+  function plain(t) {
+    return " " + t.toLowerCase().replace(/[\u2018\u2019']/g, "").replace(/[^a-z0-9\u00a3\u20ac$%]+/g, " ").trim() + " ";
+  }
+  function isThere(item, assets) {
+    if (/^missing\.?$/i.test(item.words)) return false;
+    var hay = plain(assets[item.asset].text + " " + assets[item.asset].screen);
+    var bits = item.words.split(/\.\.\.|\u2026/).map(plain).filter(function (b) { return b.trim(); });
+    return bits.length > 0 && bits.every(function (b) { return hay.indexOf(b) !== -1; });
+  }
+
+  /* ---------- the checks ---------- */
+
+  function vocabularyCheck(d, lvl) {
+    var name = "Vocabulary";
+    if (!LEVEL_DEPTH[lvl]) return { name: name, state: "hand", detail: "No word list has been agreed for " + lvl + ". Check by eye." };
+    if (!listsReadyFor(lvl)) return { name: name, state: "hand", detail: "Word lists not loaded, so check by eye." };
+    var allowed = {};
+    d.asked.forEach(function (x) {
+      plain(x.what + " " + x.words).trim().split(" ").forEach(function (w) { allowed[w] = true; });
+    });
+    var counted = 0, inside = 0, off = {};
+    d.assets.map(learnerText).join("\n").split("\n").forEach(function (line) {
+      line.replace(/\u2019/g, "'").split(/[^A-Za-z']+/).filter(Boolean).forEach(function (w, i) {
+        if (i > 0 && /^[A-Z]/.test(w)) return;
+        if (w.length < 2 && !/^[ai]$/i.test(w)) return;
+        counted++;
+        if (allowed[w.toLowerCase().replace(/'/g, "")] || bandOf(w) <= LEVEL_DEPTH[lvl]) inside++;
+        else off[w.toLowerCase()] = true;
+      });
+    });
+    if (!counted) return { name: name, state: "pass", detail: "No words to check." };
+    var pct = Math.round(inside / counted * 1000) / 10, ok = pct >= LEVEL_TARGET[lvl];
+    var list = Object.keys(off).sort(), shown = list.slice(0, 30).join(", ") + (list.length > 30 ? ", and " + (list.length - 30) + " more" : "");
+    return { name: name, state: ok ? "pass" : "flag",
+      detail: pct + "% of words are on the lists for " + lvl + ". The target is " + LEVEL_TARGET[lvl] + "%." + (list.length ? " Not on the lists: " + shown + "." : ""),
+      fix: ok ? null : "Only " + pct + " percent of the words are on the lists for this level. Replace these with everyday words, unless a description asks for them: " + shown + "." };
+  }
+
+  function runChecks(d, lvl) {
+    var L = LEVELS[lvl], out = [];
+    var gaps = [];
+    d.assets.forEach(function (a, i) {
+      if (!a.text || (a.kind === "picture set" && !pictures(a).length)) gaps.push("asset " + NUM[i]);
+      else if (!isSpoken(a) && !a.alt) gaps.push("the description of asset " + NUM[i]);
+    });
+    if (!d.asked.length) gaps.push("the checklist");
+    if (gaps.length) out.push({ name: "Everything came back", state: "flag", again: true, detail: "Not there: " + gaps.join(", ") + ".",
+      fix: "These sections were missing or not set out as asked: " + gaps.join(", ") + ". Write every section between its BEGIN and END lines." });
+
+    var each = d.assets.map(function (a) { return countWords(learnerText(a)); });
+    var total = each.reduce(function (x, y) { return x + y; }, 0);
+    var shares = each.length > 1 ? " (" + each[0] + " in asset 1, " + each[1] + " in asset 2)" : "";
+    if (!L.low) {
+      out.push({ name: "Word count", state: "hand", detail: total + " words" + shares + ". No limit has been agreed for " + lvl + "." });
+    } else {
+      var low = d.assets.every(function (a) { return a.channel === "photo"; }) ? 0 : L.low;
+      var ok = total >= low && total <= L.high, gap = total > L.high ? total - L.high : low - total;
+      out.push({ name: "Word count", state: ok ? "pass" : "flag", again: true,
+        detail: total + " words" + shares + ". The limit is " + (low ? low + " to " : "") + L.high + "." +
+          (ok ? "" : " That is " + gap + " too " + (total > L.high ? "many." : "few.")),
+        fix: ok ? null : total > L.high
+          ? "The assets came to " + total + " words, which is " + gap + " too many. Cut to between " + low + " and " + L.high + " by making each item briefer. Do not drop anything the descriptions ask for."
+          : "The assets came to only " + total + " words, which is " + gap + " too few. Bring them to between " + low + " and " + L.high + " by giving the items the descriptions ask for more detail. Do not pad." });
+    }
+
+    var gone = d.asked.filter(function (x) { return !isThere(x, d.assets); });
+    if (d.asked.length) out.push({ name: "What the descriptions asked for", state: gone.length ? "flag" : "pass", again: true, table: true,
+      detail: (d.asked.length - gone.length) + " of " + d.asked.length + " found in the text." + (gone.length ? " Look for the others yourself: they may be missing or only worded differently." : ""),
+      fix: gone.length ? "These things were asked for but could not be found in the assets using the words given in the checklist: " +
+        gone.map(function (x) { return "asset " + NUM[x.asset] + ", " + x.what; }).join("; ") + ". Put them in, and copy the words in the checklist exactly." : null });
+
+    d.assets.forEach(function (a, i) {
+      if (isSpoken(a)) {
+        if (!L.pace) return;
+        var secs = Math.round(syllables(learnerText(a)) / 100 * L.pace);
+        out.push({ name: "Running time of asset " + (i + 1), state: secs <= 120 ? "pass" : "flag",
+          detail: "About " + secs + " seconds. The limit is 120.",
+          fix: secs <= 120 ? null : "The script for asset " + NUM[i] + " runs to about " + secs + " seconds. Bring it under two minutes" +
+            (d.assets.length > 1 ? " and move the spare words to the other asset." : ".") });
+      } else if (a.alt) {
+        var n = a.alt.length, fine = n >= 200 && n <= 250;
+        out.push({ name: "Text description of asset " + (i + 1), state: fine ? "pass" : "flag",
+          detail: n + " characters. It should be 200 to 250.",
+          fix: fine ? null : "The description of asset " + NUM[i] + " for a learner who cannot see it is " + n + " characters. Make it between 200 and 250." });
+      }
+    });
+    out.push(vocabularyCheck(d, lvl));
+    if (d.assets.length > 1) out.push({ name: "The two assets agree", state: "hand", detail: "Read both and check that shared names, dates and figures match." });
+    return out;
+  }
+
+  /* ---------- showing it ---------- */
+
+  function askedTable(d) {
+    return '<table class="asked"><tr><th>Asset</th><th>Asked for</th><th>Where it is</th></tr>' + d.asked.map(function (x) {
+      var there = isThere(x, d.assets);
+      return "<tr><td>" + (x.asset + 1) + "</td><td>" + esc(x.what) + "</td><td" + (there ? "" : ' class="gone"') + ">" +
+        (there ? esc(x.words) : "Not found") + "</td></tr>";
+    }).join("") + "</table>";
+  }
+
+  function showChecks(checks) {
+    var word = { pass: "passed", flag: "flagged", hand: "by eye" };
+    $("checksBox").innerHTML = '<ul class="ledger">' + checks.map(function (c) {
+      return '<li><span class="mark ' + c.state + '">' + word[c.state] + '</span><span class="what"><div>' + esc(c.name) +
+        '</div><div class="detail">' + esc(c.detail) + "</div>" + (c.table ? askedTable(LAST.data) : "") + "</span></li>";
+    }).join("") + "</ul>";
+  }
+
+  function panel(a, i) {
+    var html = '<div class="channel"><h3>Asset ' + (i + 1) + '</h3><div class="role">' + esc(LABEL[a.kind]) + "</div>" +
+      '<p class="sub">' + (isSpoken(a) ? "Script" : a.channel === "photo" ? "Picture brief" : "What it says") + ' — you can edit this</p>' +
+      '<textarea class="edit" style="min-height:260px" id="text' + i + '" aria-label="Asset ' + (i + 1) + ' text">' + esc(a.text) + "</textarea>";
+    if (isSpoken(a)) {
+      if (a.channel === "watch") html += '<p class="sub">What is on screen — you can edit this</p><textarea class="edit short" id="screen' + i + '" aria-label="Asset ' + (i + 1) + ' screen notes">' + esc(a.screen) + "</textarea>";
+      if (a.voices) html += '<p class="sub">Voices</p><pre class="blockout">' + esc(a.voices) + "</pre>";
+    } else {
+      html += '<p class="sub">Description for learners who cannot see it — you can edit this</p>' +
+        '<textarea class="edit short" id="alt' + i + '" aria-label="Asset ' + (i + 1) + ' description">' + esc(a.alt) + "</textarea>";
+      if (a.channel === "photo") {
+        html += '<p class="drawnote">Each photograph is made separately from the brief above, so look at every one before you use it.</p><div id="photos' + i + '"></div>';
+      } else {
+        html += '<button class="draw" id="draw' + i + '">Draw this asset</button><div id="area' + i + '"></div>';
+      }
+    }
+    return html + "</div>";
+  }
+
+  function current() {
+    return { asked: LAST.data.asked, assets: LAST.data.assets.map(function (a, i) {
+      return { kind: a.kind, channel: a.channel, voices: a.voices, text: $("text" + i).value,
+        alt: $("alt" + i) ? $("alt" + i).value : a.alt, screen: $("screen" + i) ? $("screen" + i).value : a.screen };
+    }) };
+  }
+
+  async function post(url, body) {
+    var res;
+    try {
+      res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    } catch (e) { throw new Error("Could not reach the site. Check your connection and try again."); }
+    var data;
+    try { data = await res.json(); }
+    catch (e) { throw new Error("The site took too long to answer. Try again."); }
+    if (data.error) throw new Error(data.error);
+    return data;
+  }
+
+  function wireDraw(i) {
+    var btn = $("draw" + i), area = $("area" + i);
+    btn.addEventListener("click", async function () {
+      btn.disabled = true; btn.textContent = "Drawing…";
+      try {
+        var data = await post("/api/draw", { content: $("text" + i).value,
+          stillKind: LAST.data.assets[i].kind === "other" ? "printed or on-screen item" : LABEL[LAST.data.assets[i].kind].toLowerCase() });
+        area.innerHTML = '<div class="canvas">' + data.svg + '</div><button class="code">Show the drawing code</button><pre class="blockout hide"></pre>';
+        var box = area.querySelector("pre");
+        box.textContent = data.svg;
+        area.querySelector("button").addEventListener("click", function () {
+          var hidden = box.classList.toggle("hide");
+          this.textContent = hidden ? "Show the drawing code" : "Hide the drawing code";
+        });
+        btn.textContent = "Draw it again";
+      } catch (e) {
+        area.innerHTML = '<p class="drawnote">' + esc(e.message) + "</p>";
+        btn.textContent = "Try again";
+      }
+      btn.disabled = false;
+    });
+  }
+
+  function wirePhotos(i) {
+    var LIMIT = 3, used = {}, holder = $("photos" + i);
+    function build() {
+      holder.innerHTML = "";
+      var list = pictures(current().assets[i]);
+      list.forEach(function (p, n) {
+        var one = document.createElement("div");
+        one.innerHTML = '<p class="sub">Photograph ' + (n + 1) + (p.words ? " — words beside it: " + esc(p.words) : "") + "</p>" +
+          '<button class="draw">Make this photograph</button><div></div>';
+        var btn = one.querySelector("button"), area = one.querySelector("div");
+        btn.addEventListener("click", async function () {
+          var now = pictures(current().assets[i])[n];
+          if (!now) return;
+          btn.disabled = true; btn.textContent = "Making the photograph…";
+          try {
+            var data = await post("/api/picture", { brief: now.brief, shape: "square" });
+            used[n] = (used[n] || 0) + 1;
+            area.innerHTML = '<div class="canvas"><img alt="" style="max-width:100%;display:block"></div>';
+            area.querySelector("img").src = data.dataUrl;
+            btn.textContent = used[n] >= LIMIT ? "No more from this brief" : "Make it again (" + (LIMIT - used[n]) + " left)";
+          } catch (e) {
+            area.innerHTML = '<p class="drawnote">' + esc(e.message) + "</p>";
+            btn.textContent = "Try again";
+          }
+          btn.disabled = (used[n] || 0) >= LIMIT;
+        });
+        holder.appendChild(one);
+      });
+    }
+    build();
+  }
+
+  function render() {
+    $("out").innerHTML = '<div class="channels">' + LAST.data.assets.map(panel).join("") + "</div>" +
+      '<div class="card" style="margin-top:20px"><div class="eyebrow">Checks</div><div id="checksBox"></div>' +
+      '<button class="draw" id="recheck" style="margin:14px 0 0">Check my edits</button></div>';
+    showChecks(LAST.checks);
+    LAST.data.assets.forEach(function (a, i) {
+      if (a.channel === "look") wireDraw(i);
+      if (a.channel === "photo") wirePhotos(i);
+    });
+    $("recheck").addEventListener("click", function () {
+      LAST.data = current();
+      showChecks(runChecks(LAST.data, LAST.level));
+    });
+  }
+
+  function complain(text) { $("error").className = "card error"; $("error").textContent = text; }
+
+  async function generate() {
+    var lvl = $("level").value, asked = [];
+    $("error").className = "card error hide";
+    if (!lvl) return complain("Choose a level.");
+    if (!$("desc0").value.trim()) return complain("Describe asset 1.");
+    for (var i = 0; i < 2; i++) {
+      var text = $("desc" + i).value.trim();
+      if (!text) continue;
+      if (!$("kind" + i).value) return complain("Choose what kind of thing asset " + (i + 1) + " is.");
+      asked.push({ description: text, kind: $("kind" + i).value });
+    }
+    var btn = $("go"), best = null, previousText = null, fixes = null;
+    btn.disabled = true;
+    $("out").innerHTML = "";
+    try {
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        btn.textContent = attempt === 1 ? "Writing…" : "Improving it, try " + attempt + " of 3…";
+        var answer;
+        try {
+          answer = await post("/api/generate-assets", { level: lvl, assets: asked, background: $("background").value,
+            previousText: previousText, fixes: fixes });
+        } catch (e) { if (best) break; throw e; }
+        var data = readAnswer(answer.text || "", asked), checks = runChecks(data, lvl);
+        var flags = checks.filter(function (c) { return c.state === "flag"; });
+        var must = flags.filter(function (c) { return c.again; }).length;
+        var score = must * 10 + flags.length;
+        if (!best || score < best.score) best = { data: data, checks: checks, score: score, level: lvl };
+        if (!must) break;
+        previousText = answer.text;
+        fixes = flags.filter(function (c) { return c.fix; }).map(function (c) { return "- " + c.fix; }).join("\n");
+      }
+      LAST = best;
+      render();
+    } catch (e) { complain(e.message); }
+    btn.disabled = false;
+    btn.textContent = "Generate assets";
+  }
+  $("go").addEventListener("click", generate);
+
+})();
+
+</script>
+
+</body>
+</html>
