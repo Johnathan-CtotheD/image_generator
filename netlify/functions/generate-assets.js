@@ -92,7 +92,7 @@ function sectionsFor(assets, L) {
       out.push(section(n, channel === "photo"
         ? "The picture brief or briefs, set out as explained above."
         : "The full wording of the asset, exactly as the learner will see it. Use plain text, with line breaks for the layout. No bold marks, no hash signs, and no comments about the design."));
-      out.push(section(n + "_DESCRIPTION", "A description of the asset for a learner who cannot see it. Between two hundred and two hundred and fifty characters, which is about thirty-eight words. Say what it is, then name the main things in it."));
+      out.push(section(n + "_DESCRIPTION", "A description of the asset for a learner who cannot see it. Between two hundred and two hundred and fifty characters, which is about forty words in three or four sentences. Say what it is, then name the main things in it."));
     } else {
       out.push(section(n, "The full script: only the words that are spoken. Where there is more than one speaker, begin each turn with the speaker's name and a colon. Where there is only one, write no name at all. Write no directions except [pause] where one is needed."));
       if (channel === "watch") {
@@ -149,9 +149,9 @@ export function buildPrompt(b) {
     sectionsFor(assets, L);
 
   if (b.previousText && b.fixes) {
-    prompt += "\n\nYou have written this once already and it did not pass the checks. Here is what you wrote:\n\n" +
-      b.previousText + "\n\nWhat went wrong:\n" + b.fixes +
-      "\n\nWrite the whole thing again, keeping what worked and fixing what did not. Use the same labelled sections and write nothing outside them.";
+    prompt += "\n\nYou have already written this. Here is what you wrote:\n\n" +
+      b.previousText + "\n\nThese changes are needed:\n" + b.fixes +
+      "\n\nGive all the labelled sections again with these changes made. Copy everything else word for word: do not reword, shorten or leave out anything that is not mentioned above. Keep new sentences consistent with the dates, names and figures already there, and update the checklist if the words it copies have changed. Write nothing outside the sections.";
   }
   return prompt;
 }

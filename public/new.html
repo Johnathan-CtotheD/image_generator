@@ -507,15 +507,23 @@
   function wordAdvice(d, each, total, low, high) {
     var aim = Math.round((low + high) / 2), change = Math.abs(aim - total), over = total > high;
     var speech = d.assets.map(isSpoken), where = "";
+    if (!over && change > 30) {
+      // Sentences are easier to count than words, so ask for those.
+      var into = each.length === 2 && speech[0] !== speech[1] ? [speech.indexOf(false)] : each.map(function (x, i) { return i; });
+      var many = Math.max(1, Math.round(change / 16 / into.length));
+      return "The word count is " + total + " and it must be between " + low + " and " + high + ". Keep every sentence you have. " +
+        into.map(function (i) { return "Add " + many + " new sentence" + (many > 1 ? "s" : "") + " of about sixteen words each to asset " + NUM[i]; }).join(". ") +
+        ", spread across its parts, each giving a real detail that is not there yet.";
+    }
     if (each.length === 2) {
       var look = speech.indexOf(false);
       where = speech[0] !== speech[1] && !over
-        ? " Put nearly all of them in asset " + NUM[look] + ", which has " + each[look] + " now, because the script cannot run much longer."
+        ? " Make the change in asset " + NUM[look] + "."
         : " Asset one has " + each[0] + " now and asset two has " + each[1] + ". Share the change between them.";
     }
     return "The word count is " + total + " and it must be between " + low + " and " + high + ". " +
       (over ? "Take out about " + change + " words by making items briefer, without dropping anything the descriptions ask for."
-            : "Add about " + change + " words. Give each item a further sentence or two of real detail, not repetition.") + where;
+            : "Add about " + change + " words of real detail, not repetition.") + where;
   }
 
   function readAnswer(text, asked) {
@@ -624,7 +632,7 @@
     } else {
       var low = d.assets.every(function (a) { return a.channel === "photo"; }) ? 0 : L.low;
       var ok = total >= low && total <= L.high, gap = total > L.high ? total - L.high : low - total;
-      out.push({ name: "Word count", state: ok ? "pass" : "flag", again: true,
+      out.push({ name: "Word count", state: ok ? "pass" : "flag", again: true, gap: ok ? 0 : gap,
         detail: total + " words" + shares + ". The limit is " + (low ? low + " to " : "") + L.high + "." +
           (ok ? "" : " That is " + gap + " too " + (total > L.high ? "many." : "few.")),
         fix: ok ? null : wordAdvice(d, each, total, low, L.high) });
@@ -787,6 +795,15 @@
         area.innerHTML = '<div class="canvas">' + svg + '</div><button class="code">Show the drawing code</button><pre class="blockout hide"></pre>';
         var box = area.querySelector("pre"), drawn = area.querySelector("svg");
         trimDrawing(drawn);
+        var given = plain($("text" + i).value).replace(/\s+/g, "");
+        var extra = Array.prototype.map.call(drawn.querySelectorAll("text"), function (t) { return t.textContent.trim(); })
+          .filter(function (t) { return given.indexOf(plain(t).trim().replace(/\s+/g, "")) === -1; });
+        if (extra.length) {
+          var warn = document.createElement("p");
+          warn.className = "drawnote";
+          warn.textContent = "This drawing has wording that is not in your text: " + extra.join("; ") + ". Check it, or draw it again.";
+          area.appendChild(warn);
+        }
         box.textContent = new XMLSerializer().serializeToString(drawn);
         area.querySelector("button").addEventListener("click", function () {
           var hidden = box.classList.toggle("hide");
@@ -850,6 +867,10 @@
 
   function complain(text) { $("error").className = "card error"; $("error").textContent = text; }
 
+  function off(checks) {
+    return checks.reduce(function (n, c) { return n + (c.gap || 0); }, 0);
+  }
+
   async function generate() {
     var lvl = $("level").value, asked = [];
     $("error").className = "card error hide";
@@ -876,10 +897,13 @@
         var flags = checks.filter(function (c) { return c.state === "flag"; });
         var must = flags.filter(function (c) { return c.again; }).length;
         var score = must * 10 + flags.length;
-        if (!best || score < best.score) best = { data: data, checks: checks, score: score, level: lvl };
+        // Always build on the best version so far.
+        if (!best || score < best.score || (score === best.score && off(checks) < off(best.checks))) {
+          best = { data: data, checks: checks, score: score, level: lvl };
+          previousText = answer;
+          fixes = flags.filter(function (c) { return c.fix; }).map(function (c) { return "- " + c.fix; }).join("\n");
+        }
         if (!must) break;
-        previousText = answer;
-        fixes = flags.filter(function (c) { return c.fix; }).map(function (c) { return "- " + c.fix; }).join("\n");
       }
       LAST = best;
       render();

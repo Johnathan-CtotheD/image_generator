@@ -41,7 +41,7 @@ export function drawPrompt(kindWord, content) {
     "",
     "Return the SVG and nothing else. No explanation, no code fences, no comments.",
     "Use a viewBox so it scales, around eight hundred by six hundred for a square or upright asset and around nine hundred by five hundred for a wide one. Make it only as tall as the content needs, with no empty space left at the bottom.",
-    "Put every word from the content below into the image, spelled exactly as written. Do not add words of your own, and do not leave any out.",
+    "Put every word from the content below into the image, spelled exactly as written. Do not add words of your own, and do not leave any out. Write each piece of text once only, and never cover up something you have already drawn in order to correct it.",
     "",
     "The colour palette is fixed and you must not use any colour outside it:",
     FILLS.join(", ") + ".",
