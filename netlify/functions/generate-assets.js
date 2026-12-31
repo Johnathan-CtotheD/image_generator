@@ -13,11 +13,12 @@ const LEVELS = {
         accent: "a light international accent is acceptable" },
   B2: { words: "between seven hundred and seven hundred and fifty words",
         vocab: "ninety-five percent of words from the first five thousand most common words",
-        pace: "twenty to twenty-two seconds per hundred syllables", spoken: "three hundred and sixty",
+        pace: "twenty to twenty-two seconds per hundred syllables", spoken: "three hundred",
+        share: "Give the script about two hundred and ninety words and the other asset about four hundred and forty.",
         accent: "a light international accent is acceptable" },
   C1: { words: null,
         vocab: "natural language for an advanced learner, without needless rarity",
-        pace: "twenty to twenty-two seconds per hundred syllables", spoken: "three hundred and sixty",
+        pace: "twenty to twenty-two seconds per hundred syllables", spoken: "three hundred",
         accent: "a light international accent is acceptable" }
 };
 
@@ -65,7 +66,7 @@ const RULES = [
   "",
   "Give the learner something to work with. Where they have to choose, no option is best on every count. Where they have to solve a problem, the facts they need are there and the answer is not.",
   "",
-  "Write prices with their currency sign, and dates and times as the real thing would show them.",
+  "Write prices with their currency sign, and dates and times as the real thing would show them. Leave the year out of dates unless the description needs it, so that the material does not go out of date. Make sure all dates, totals and lengths of time add up.",
   "Keep to names given in the description or the background. Invent any other name of a person, company, product, service, place or publication, and never use a real one.",
   "Cast people without leaning on stereotypes about who does what."
 ].join("\n");
@@ -93,7 +94,7 @@ function sectionsFor(assets, L) {
         : "The full wording of the asset, exactly as the learner will see it. Use plain text, with line breaks for the layout. No bold marks, no hash signs, and no comments about the design."));
       out.push(section(n + "_DESCRIPTION", "A description of the asset for a learner who cannot see it. Between two hundred and two hundred and fifty characters, which is about thirty-eight words. Say what it is, then name the main things in it."));
     } else {
-      out.push(section(n, "The full script: only the words that are spoken. Where there is more than one speaker, begin each turn with the speaker's name and a colon. Write no directions except [pause] where one is needed."));
+      out.push(section(n, "The full script: only the words that are spoken. Where there is more than one speaker, begin each turn with the speaker's name and a colon. Where there is only one, write no name at all. Write no directions except [pause] where one is needed."));
       if (channel === "watch") {
         out.push(section(n + "_SCREEN", "What is seen while the words are spoken, as a short list of shots in order. Pictures and actions only, with no writing on the screen."));
       }
@@ -124,7 +125,9 @@ export function buildPrompt(b) {
   } else {
     fixed.push("Length: " + L.words + " in total" + (assets.length === 2 ? " across the two assets together" : "") +
       ". This is fixed. Count everything the learner reads or hears. Do not count speakers' names, picture briefs, descriptions, voice notes or screen notes. Meet the limit by keeping each item brief, never by dropping something the description asks for.");
-    if (assets.length === 2) fixed.push("Share the words between the two assets to suit what each description asks for.");
+    const mixed = spoken && channels.includes("look");
+    if (assets.length === 2) fixed.push(mixed && L.share ? L.share : "Share the words between the two assets to suit what each description asks for.");
+    fixed.push("Writing of this kind usually comes out shorter than planned. Decide how many words each part of each asset will have before you begin, and write each part in full.");
   }
   if (spoken && L.spoken) fixed.push("Anything spoken must run for less than two minutes, so no script may go over " + L.spoken + " words." +
     (channels.every(c => c === "listen" || c === "watch") ? "" : " The other asset takes the rest."));

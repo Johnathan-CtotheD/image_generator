@@ -490,22 +490,49 @@
   var KEYS = ["ASSET_ONE", "ASSET_TWO"], NUM = ["one", "two"];
 
   function grab(text, name) {
-    var m = text.match(new RegExp("===BEGIN " + name + "===([\\s\\S]*?)===END " + name + "==="));
+    // A section ends at its own end line, at the next section, or where the text stops.
+    var m = text.match(new RegExp("=+\\s*BEGIN " + name + "\\s*=+([\\s\\S]*?)(?:=+\\s*(?:END|BEGIN) [A-Z_]+\\s*=+|$)"));
     return m ? m[1].trim() : "";
+  }
+
+  // One speaker needs no name in front of every paragraph.
+  function tidyScript(text, channel) {
+    if (channel !== "listen" && channel !== "watch") return text;
+    var label = /^[ \t]*([A-Z][A-Za-z.' \-]{0,30}):[ \t]*/gm, names = {}, m;
+    while ((m = label.exec(text))) names[m[1]] = true;
+    return Object.keys(names).length === 1 ? text.replace(label, "") : text;
+  }
+
+  // Says how many words to add or take away, and where.
+  function wordAdvice(d, each, total, low, high) {
+    var aim = Math.round((low + high) / 2), change = Math.abs(aim - total), over = total > high;
+    var speech = d.assets.map(isSpoken), where = "";
+    if (each.length === 2) {
+      var look = speech.indexOf(false);
+      where = speech[0] !== speech[1] && !over
+        ? " Put nearly all of them in asset " + NUM[look] + ", which has " + each[look] + " now, because the script cannot run much longer."
+        : " Asset one has " + each[0] + " now and asset two has " + each[1] + ". Share the change between them.";
+    }
+    return "The word count is " + total + " and it must be between " + low + " and " + high + ". " +
+      (over ? "Take out about " + change + " words by making items briefer, without dropping anything the descriptions ask for."
+            : "Add about " + change + " words. Give each item a further sentence or two of real detail, not repetition.") + where;
   }
 
   function readAnswer(text, asked) {
     return {
       assets: asked.map(function (a, i) {
-        return { kind: a.kind, channel: CHANNEL[a.kind], text: grab(text, KEYS[i]),
+        return { kind: a.kind, channel: CHANNEL[a.kind], text: tidyScript(grab(text, KEYS[i]), CHANNEL[a.kind]),
           alt: grab(text, KEYS[i] + "_DESCRIPTION"), voices: grab(text, KEYS[i] + "_VOICES"),
           screen: grab(text, KEYS[i] + "_SCREEN") };
       }),
       asked: grab(text, "CHECKLIST").split("\n").map(function (line) {
-        var parts = line.replace(/^[\s\-*|]+|[\s|]+$/g, "").split("|").map(function (x) { return x.trim(); });
-        var which = NUM.indexOf((parts[0] || "").toLowerCase().replace(/^asset\s+/, ""));
-        if (which === -1 || parts.length < 3) return null;
-        return { asset: which, what: parts[1], words: parts.slice(2).join(" ") };
+        // Expected: one | what was asked for | words from the asset. Allows for
+        // small differences in how the line is set out.
+        var m = line.match(/^[^A-Za-z0-9]*(?:asset\s*)?(one|two|1|2)\b[^A-Za-z0-9"\u201c]*(.+)$/i);
+        if (!m) return null;
+        var parts = m[2].split("|").map(function (x) { return x.trim(); }).filter(Boolean);
+        if (parts.length < 2) return null;
+        return { asset: /^(one|1)$/i.test(m[1]) ? 0 : 1, what: parts[0].replace(/\*/g, ""), words: parts.slice(1).join(" ") };
       }).filter(function (x) { return x && x.asset < asked.length; })
     };
   }
@@ -600,9 +627,7 @@
       out.push({ name: "Word count", state: ok ? "pass" : "flag", again: true,
         detail: total + " words" + shares + ". The limit is " + (low ? low + " to " : "") + L.high + "." +
           (ok ? "" : " That is " + gap + " too " + (total > L.high ? "many." : "few.")),
-        fix: ok ? null : total > L.high
-          ? "The assets came to " + total + " words, which is " + gap + " too many. Cut to between " + low + " and " + L.high + " by making each item briefer. Do not drop anything the descriptions ask for."
-          : "The assets came to only " + total + " words, which is " + gap + " too few. Bring them to between " + low + " and " + L.high + " by giving the items the descriptions ask for more detail. Do not pad." });
+        fix: ok ? null : wordAdvice(d, each, total, low, L.high) });
     }
 
     var gone = d.asked.filter(function (x) { return !isThere(x, d.assets); });
@@ -733,6 +758,25 @@
     return new XMLSerializer().serializeToString(svg);
   }
 
+  // Cuts off empty space left below the last thing drawn.
+  function trimDrawing(svg) {
+    var v = svg.viewBox && svg.viewBox.baseVal;
+    if (!v || !v.height) return;
+    var bottom = 0;
+    svg.querySelectorAll("rect, text, path, circle, ellipse, line, polygon, polyline, image").forEach(function (n) {
+      if (n.closest("defs, clipPath, mask, pattern")) return;
+      var b = n.getBBox(), m = n.getCTM(), top = svg.getCTM();
+      if (b.width >= v.width * 0.95 && b.height >= v.height * 0.9) return;
+      var scale = top && top.d ? top.d : 1;
+      var y = m ? ((b.y + b.height) * m.d + m.f - (top ? top.f : 0)) / scale : b.y + b.height;
+      if (y > bottom) bottom = y;
+    });
+    var wanted = bottom - v.y + 30;
+    if (!bottom || wanted > v.height * 0.95) return;
+    svg.setAttribute("viewBox", [v.x, v.y, v.width, Math.ceil(wanted)].join(" "));
+    svg.removeAttribute("height");
+  }
+
   function wireDraw(i) {
     var btn = $("draw" + i), area = $("area" + i);
     btn.addEventListener("click", async function () {
@@ -741,8 +785,9 @@
         var svg = cleanDrawing(await collect("/api/draw-stream", { content: $("text" + i).value,
           stillKind: LAST.data.assets[i].kind === "other" ? "printed or on-screen item" : LABEL[LAST.data.assets[i].kind].toLowerCase() }));
         area.innerHTML = '<div class="canvas">' + svg + '</div><button class="code">Show the drawing code</button><pre class="blockout hide"></pre>';
-        var box = area.querySelector("pre");
-        box.textContent = svg;
+        var box = area.querySelector("pre"), drawn = area.querySelector("svg");
+        trimDrawing(drawn);
+        box.textContent = new XMLSerializer().serializeToString(drawn);
         area.querySelector("button").addEventListener("click", function () {
           var hidden = box.classList.toggle("hide");
           this.textContent = hidden ? "Show the drawing code" : "Hide the drawing code";
