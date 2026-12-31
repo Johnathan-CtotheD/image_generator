@@ -53,7 +53,7 @@ function drawPrompt(kindWord, content) {
     "Where text sits on a coloured fill: use white text on dark indigo and mid indigo, and dark indigo text on every other fill.",
     "",
     "Type and size:",
-    'Set all text with font-family British Council Sans, then sans-serif as a fallback, written exactly as: font-family="British Council Sans, sans-serif".',
+    'Set the typeface once, on the opening svg element, written exactly as: font-family="British Council Sans, sans-serif". Do not repeat it on each text element.',
     "Nothing smaller than sixteen units. Headings twenty-four units or more.",
     "Write each line of text as its own text element. Do not use tspan.",
     "",
@@ -76,6 +76,9 @@ function drawPrompt(kindWord, content) {
 function cleanSvg(t) {
   const m = t.match(/<svg[\s\S]*<\/svg>/i);
   let svg = m ? m[0] : "";
+  // The typeface is written once by the model to keep the drawing short, then
+  // put back on every text element here so the words can be converted later.
+  svg = svg.replace(/<text\b(?![^>]*font-family)/gi, '<text font-family="British Council Sans, sans-serif"');
   return svg
     .replace(/<script[\s\S]*?<\/script>/gi, "")
     .replace(/\son\w+\s*=\s*"[^"]*"/gi, "")
@@ -111,6 +114,9 @@ export default async (request) => {
       return new Response(JSON.stringify({ error: (data.error && data.error.message) || "The model refused the request." }), { status: 502 });
     }
     const text = (data.content || []).map(c => (c.type === "text" ? c.text : "")).join("\n");
+    if (data.stop_reason === "max_tokens") {
+      return new Response(JSON.stringify({ error: "This asset has too much in it to draw in one go. Shorten it, or press the button to try again." }), { status: 502 });
+    }
     const svg = cleanSvg(text);
     if (!svg) return new Response(JSON.stringify({ error: "The drawing came back empty." }), { status: 502 });
     return new Response(JSON.stringify({ svg }), { headers: { "content-type": "application/json" } });
