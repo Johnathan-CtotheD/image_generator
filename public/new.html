@@ -543,8 +543,11 @@
   function isThere(item, assets) {
     if (/^missing\.?$/i.test(item.words)) return false;
     var hay = plain(assets[item.asset].text + " " + assets[item.asset].screen);
-    var bits = item.words.split(/\.\.\.|\u2026/).map(plain).filter(function (b) { return b.trim(); });
-    return bits.length > 0 && bits.every(function (b) { return hay.indexOf(b) !== -1; });
+    // Whole phrase first. If the words were gathered from several places, look for each piece.
+    return [/\.\.\.|\u2026/, /\.\.\.|\u2026|[,;\/]/].some(function (cut) {
+      var bits = item.words.split(cut).map(plain).filter(function (b) { return b.trim(); });
+      return bits.length > 0 && bits.every(function (b) { return hay.indexOf(b) !== -1; });
+    });
   }
 
   /* ---------- the checks ---------- */
@@ -684,16 +687,62 @@
     return data;
   }
 
+  // Collects an answer that arrives a little at a time.
+  async function collect(url, body) {
+    var res;
+    try {
+      res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    } catch (e) { throw new Error("Could not reach the site. Check your connection and try again."); }
+    if (!res.ok || !/event-stream/.test(res.headers.get("content-type") || "")) {
+      var said = await res.json().catch(function () { return {}; });
+      throw new Error(said.error || "The site could not answer. Try again.");
+    }
+    var reader = res.body.getReader(), decoder = new TextDecoder(), waiting = "", text = "", ended = "";
+    try {
+      while (true) {
+        var part = await reader.read();
+        waiting += part.done ? "\n" : decoder.decode(part.value, { stream: true });
+        var lines = waiting.split("\n");
+        waiting = lines.pop();
+        lines.forEach(function (line) {
+          if (line.indexOf("data:") !== 0) return;
+          var d = JSON.parse(line.slice(5));
+          if (d.type === "content_block_delta" && d.delta.text) text += d.delta.text;
+          if (d.type === "message_delta" && d.delta.stop_reason) ended = d.delta.stop_reason;
+          if (d.type === "error") ended = "error";
+        });
+        if (part.done) break;
+      }
+    } catch (e) { ended = ""; }
+    if (!ended || ended === "error") throw new Error("The answer stopped part-way. Try again.");
+    if (ended === "max_tokens") throw new Error("This came out too long to finish. Shorten it and try again.");
+    return text;
+  }
+
+  function cleanDrawing(text) {
+    var m = text.match(/<svg[\s\S]*<\/svg>/i);
+    var svg = m && new DOMParser().parseFromString(m[0], "text/html").querySelector("svg");
+    if (!svg) throw new Error("The drawing came back empty. Try again.");
+    svg.querySelectorAll("script, foreignObject, iframe").forEach(function (n) { n.remove(); });
+    [svg].concat(Array.prototype.slice.call(svg.querySelectorAll("*"))).forEach(function (n) {
+      Array.prototype.slice.call(n.attributes).forEach(function (a) {
+        if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name);
+      });
+      if (n.tagName.toLowerCase() === "text") n.setAttribute("font-family", "British Council Sans, sans-serif");
+    });
+    return new XMLSerializer().serializeToString(svg);
+  }
+
   function wireDraw(i) {
     var btn = $("draw" + i), area = $("area" + i);
     btn.addEventListener("click", async function () {
       btn.disabled = true; btn.textContent = "Drawing…";
       try {
-        var data = await post("/api/draw", { content: $("text" + i).value,
-          stillKind: LAST.data.assets[i].kind === "other" ? "printed or on-screen item" : LABEL[LAST.data.assets[i].kind].toLowerCase() });
-        area.innerHTML = '<div class="canvas">' + data.svg + '</div><button class="code">Show the drawing code</button><pre class="blockout hide"></pre>';
+        var svg = cleanDrawing(await collect("/api/draw-stream", { content: $("text" + i).value,
+          stillKind: LAST.data.assets[i].kind === "other" ? "printed or on-screen item" : LABEL[LAST.data.assets[i].kind].toLowerCase() }));
+        area.innerHTML = '<div class="canvas">' + svg + '</div><button class="code">Show the drawing code</button><pre class="blockout hide"></pre>';
         var box = area.querySelector("pre");
-        box.textContent = data.svg;
+        box.textContent = svg;
         area.querySelector("button").addEventListener("click", function () {
           var hidden = box.classList.toggle("hide");
           this.textContent = hidden ? "Show the drawing code" : "Hide the drawing code";
@@ -775,16 +824,16 @@
         btn.textContent = attempt === 1 ? "Writing…" : "Improving it, try " + attempt + " of 3…";
         var answer;
         try {
-          answer = await post("/api/generate-assets", { level: lvl, assets: asked, background: $("background").value,
+          answer = await collect("/api/write-stream", { level: lvl, assets: asked, background: $("background").value,
             previousText: previousText, fixes: fixes });
         } catch (e) { if (best) break; throw e; }
-        var data = readAnswer(answer.text || "", asked), checks = runChecks(data, lvl);
+        var data = readAnswer(answer, asked), checks = runChecks(data, lvl);
         var flags = checks.filter(function (c) { return c.state === "flag"; });
         var must = flags.filter(function (c) { return c.again; }).length;
         var score = must * 10 + flags.length;
         if (!best || score < best.score) best = { data: data, checks: checks, score: score, level: lvl };
         if (!must) break;
-        previousText = answer.text;
+        previousText = answer;
         fixes = flags.filter(function (c) { return c.fix; }).map(function (c) { return "- " + c.fix; }).join("\n");
       }
       LAST = best;

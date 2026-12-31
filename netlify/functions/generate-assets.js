@@ -65,6 +65,7 @@ const RULES = [
   "",
   "Give the learner something to work with. Where they have to choose, no option is best on every count. Where they have to solve a problem, the facts they need are there and the answer is not.",
   "",
+  "Write prices with their currency sign, and dates and times as the real thing would show them.",
   "Keep to names given in the description or the background. Invent any other name of a person, company, product, service, place or publication, and never use a real one.",
   "Cast people without leaning on stereotypes about who does what."
 ].join("\n");
@@ -90,7 +91,7 @@ function sectionsFor(assets, L) {
       out.push(section(n, channel === "photo"
         ? "The picture brief or briefs, set out as explained above."
         : "The full wording of the asset, exactly as the learner will see it. Use plain text, with line breaks for the layout. No bold marks, no hash signs, and no comments about the design."));
-      out.push(section(n + "_DESCRIPTION", "A description of the asset for a learner who cannot see it. Between two hundred and two hundred and fifty characters, counting spaces."));
+      out.push(section(n + "_DESCRIPTION", "A description of the asset for a learner who cannot see it. Between two hundred and two hundred and fifty characters, which is about thirty-eight words. Say what it is, then name the main things in it."));
     } else {
       out.push(section(n, "The full script: only the words that are spoken. Where there is more than one speaker, begin each turn with the speaker's name and a colon. Write no directions except [pause] where one is needed."));
       if (channel === "watch") {
@@ -100,7 +101,7 @@ function sectionsFor(assets, L) {
     }
   });
   out.push(section("CHECKLIST",
-    "One line for each separate thing the descriptions ask for, including each item in a list and each piece of language they name. Set out every line in three parts with an upright bar between them: the word one or two for the asset, then what was asked for, then a few words copied exactly from that asset which show it is there. Copy no more than eight words, all from the same line of the asset. Where something was asked for and left out, write the word missing as the third part."));
+    "One line for each separate thing the author's descriptions ask for, taken from the author's words and not from the notes on form. Include each item in a list and each piece of language they name. Set out every line in three parts with an upright bar between them: the word one or two for the asset, then what was asked for, then a few words copied exactly from that asset which show it is there. Copy no more than eight words, all together in one place in the asset. Where a number of things is asked for, copy the name of the last one. Where something was asked for and left out, write the word missing as the third part."));
   return out.join("\n\n");
 }
 

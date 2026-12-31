@@ -33,14 +33,14 @@ function scenePrompt(brief) {
   ].join("\n");
 }
 
-function drawPrompt(kindWord, content) {
+export function drawPrompt(kindWord, content) {
   if (/picture|illustration|scene/.test(kindWord)) return scenePrompt(content);
   const isChart = /chart|graph/.test(kindWord);
   const lines = [
     "Draw the asset below as a single SVG image. It is a " + kindWord + " that a language learner will look at while doing a speaking task.",
     "",
     "Return the SVG and nothing else. No explanation, no code fences, no comments.",
-    "Use a viewBox so it scales, around eight hundred by six hundred for a square or upright asset and around nine hundred by five hundred for a wide one.",
+    "Use a viewBox so it scales, around eight hundred by six hundred for a square or upright asset and around nine hundred by five hundred for a wide one. Make it only as tall as the content needs, with no empty space left at the bottom.",
     "Put every word from the content below into the image, spelled exactly as written. Do not add words of your own, and do not leave any out.",
     "",
     "The colour palette is fixed and you must not use any colour outside it:",
